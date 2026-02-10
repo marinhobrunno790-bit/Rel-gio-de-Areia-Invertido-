@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>O Relógio de Areia Invertido - Game</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='75' font-size='70' text-anchor='middle'%3E⏳%3C/text%3E%3C/svg%3E">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .title {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .memory-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .memory-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+        }
+
+        .character {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .character-sprite {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4em;
+            animation: float 3s ease-in-out infinite;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .story-panel {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            min-height: 200px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .story-text {
+            font-size: 1.1em;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .choice-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Georgia', serif;
+        }
+
+        .choice-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .choice-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .hourglass {
+            width: 60px;
+            height: 80px;
+            margin: 20px auto;
+            position: relative;
+        }
+
+        .hourglass-sand {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-size: 3em;
+            animation: invertSand 2s ease-in-out infinite;
+        }
+
+        @keyframes invertSand {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(180deg); }
+        }
+
+        .game-over {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .game-over-title {
+            font-size: 3em;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: 'Georgia', serif;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.5);
+        }
+
+        .memory-lost {
+            background: rgba(245, 87, 108, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 3px solid #f5576c;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .location {
+            text-align: center;
+            font-size: 1.3em;
+            margin: 20px 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .install-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1em;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-family: 'Georgia', serif;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .install-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .install-btn.show {
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1 class="title">O Relógio de Areia Invertido</h1>
+            <p>Um jogo de aventura e memórias</p>
+            <button class="install-btn" id="installBtn">📱 Instalar no Celular</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-label">Memórias Restantes</div>
+                <div class="stat-value" id="memoryCount">100</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Capítulo</div>
+                <div class="stat-value" id="chapter">1</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Decisões</div>
+                <div class="stat-value" id="decisions">0</div>
+            </div>
+        </div>
+
+        <div class="memory-bar">
+            <div class="memory-fill" id="memoryBar">100%</div>
+        </div>
+
+        <div class="character">
+            <div class="character-sprite">👩‍🦰</div>
+            <p style="margin-top: 10px; font-size: 1.2em;">Marina</p>
+        </div>
+
+        <div class="location" id="location">Feira de Antiguidades</div>
+
+        <div class="hourglass">
+            <div class="hourglass-sand">⏳</div>
+        </div>
+
+        <div class="story-panel" id="storyPanel">
+            <div class="story-text" id="storyText"></div>
+            <div id="memoryLost"></div>
+            <div class="choices" id="choices"></div>
+        </div>
+    </div>
+
+    <script>
+        const gameState = {
+            memories: 100,
+            chapter: 1,
+            decisions: 0,
+            strongMemoryPoints: 0,
+            location: "Feira de Antiguidades"
+        };
+
+        const story = {
+            start: {
+                text: "Você é Marina, uma jovem curiosa explorando uma feira de antiguidades esquecida no subsolo de um prédio abandonado. Entre objetos empoeirados, algo brilha chamando sua atenção: um relógio de areia com uma substância que brilha em tons de azul e violeta, como pequenas galáxias aprisionadas.",
+                location: "Feira de Antiguidades",
+                choices: [
+                    { text: "Pegar o relógio e perguntar o preço", next: "vendedor" },
+                    { text: "Observar o relógio mais de perto primeiro", next: "observar" },
+                    { text: "Ignorar e procurar outros objetos", next: "ignorar" }
+                ]
+            },
+            observar: {
+                text: "Você se aproxima e nota que a areia dentro do relógio se move de forma estranha, quase como se estivesse viva. Há algo hipnótico nela. O vendedor observa você com interesse.",
+                location: "Feira de Antiguidades",
+                choices: [
+                    { text: "Perguntar sobre o relógio", next: "vendedor" },
+                    { text: "Afastar-se com medo", next: "ignorar" }
+                ]
+            },
+            ignorar: {
+                text: "Você decide não arriscar e procura outros objetos. Mas por algum motivo, seus olhos sempre voltam para o relógio brilhante. É como se ele estivesse te chamando...",
+                location: "Feira de Antiguidades",
+                choices: [
+                    { text: "Voltar e pegar o relógio", next: "vendedor" },
+                    { text: "Sair da feira", next: "ending_escape" }
+                ]
+            },
+            vendedor: {
+                text: "O vendedor, um homem de olhos cansados e mãos manchadas de tinta, nem olha para você quando diz: 'Dez reais. Mas não vire ele. Nunca vire.' Sua voz carrega um peso estranho.",
+                location: "Feira de Antiguidades",
+                choices: [
+                    { text: "Perguntar por que não pode virar", next: "pergunta_vendedor" },
+                    { text: "Comprar sem perguntar", next: "compra" },
+                    { text: "Agradecer e ir embora", next: "ending_escape" }
+                ]
+            },
+            pergunta_vendedor: {
+                text: "'Alguns objetos têm preço, outros têm custo,' ele responde enigmaticamente. 'Este relógio cobra em memórias. Uma vez virado, não há volta.' Ele finalmente te olha nos olhos. 'Mas sei que você vai levar mesmo assim.'",
+                location: "Feira de Antiguidades",
+                choices: [
+                    { text: "Comprar, você consegue controlar a curiosidade", next: "compra" },
+                    { text: "Desistir, isso é muito estranho", next: "ending_escape" }
+                ]
+            },
+            compra: {
+                text: "Você paga os dez reais e leva o relógio para casa. Ele fica na estante durante semanas, brilhando suavemente à noite. Você resiste à tentação de virá-lo... até hoje.",
+                location: "Sua Casa",
+                memoryLoss: 5,
+                choices: [
+                    { text: "Continuar resistindo", next: "resistir" },
+                    { text: "Virar o relógio", next: "virar" }
+                ]
+            },
+            resistir: {
+                text: "Você tenta resistir, mas a curiosidade é como um sussurro constante. Uma noite, enquanto procura um livro, seus dedos tocam o relógio e, sem pensar...",
+                location: "Sua Casa",
+                memoryLoss: 3,
+                choices: [
+                    { text: "Você o vira por reflexo", next: "virar" }
+                ]
+            },
+            virar: {
+                text: "A areia cósmica começa a cair... PARA CIMA! Cada grão que sobe é uma memória que desaparece. Primeiro pequenas coisas: o sabor do café desta manhã, o nome de uma música. Depois memórias maiores começam a se dissolver...",
+                location: "Sua Casa",
+                memoryLoss: 15,
+                choices: [
+                    { text: "Tentar virar o relógio de volta!", next: "tentar_reverter" },
+                    { text: "Procurar ajuda do vendedor", next: "voltar_vendedor" },
+                    { text: "Quebrar o relógio", next: "quebrar" }
+                ]
+            },
+            tentar_reverter: {
+                text: "Você tenta virar o relógio de volta com desespero, mas ele está FIXO, imóvel, como se tivesse se fundido ao próprio ar. A areia continua subindo. Mais memórias se vão: o rosto do seu primeiro amor, a voz da sua avó...",
+                location: "Sua Casa",
+                memoryLoss: 20,
+                choices: [
+                    { text: "Correr para o vendedor", next: "voltar_vendedor" },
+                    { text: "Tentar quebrar o relógio", next: "quebrar" }
+                ]
+            },
+            quebrar: {
+                text: "Você arremessa o relógio contra a parede, mas ele não quebra. Nem um arranhão. A areia continua subindo, mais rápido agora, como se punindo sua tentativa de destruí-lo. Suas memórias escapam em torrentes...",
+                location: "Sua Casa",
+                memoryLoss: 30,
+                choices: [
+                    { text: "Buscar o vendedor desesperadamente", next: "voltar_vendedor" }
+                ]
+            },
+            voltar_vendedor: {
+                text: "Você corre de volta à feira. Milagrosamente, o vendedor ainda está lá, no mesmo lugar, como se nunca tivesse saído. 'Eu avisei,' ele diz suavemente. 'O relógio não mede tempo. Ele mede VOCÊ.'",
+                location: "Feira de Antiguidades",
+                memoryLoss: 10,
+                choices: [
+                    { text: "'Como eu paro isso?!' (implorar)", next: "solucao" },
+                    { text: "'Você me enganou!' (confrontar)", next: "confrontar" }
+                ]
+            },
+            confrontar: {
+                text: "O vendedor suspira. 'Eu avisei. Você escolheu não ouvir. Mas ainda há uma chance...' Ele explica que você precisa criar uma memória tão forte que pese mais que todas as outras.",
+                location: "Feira de Antiguidades",
+                memoryLoss: 5,
+                choices: [
+                    { text: "Perguntar como fazer isso", next: "solucao" }
+                ]
+            },
+            solucao: {
+                text: "'Só para quando a última memória subir... ou quando você criar uma memória tão forte que pese mais que todas as outras juntas,' ele revela. 'Vá. Viva algo que valha a pena lembrar.'",
+                location: "Feira de Antiguidades",
+                choices: [
+                    { text: "Sair e observar o mundo", next: "observar_mundo" },
+                    { text: "Procurar alguém que você ama", next: "buscar_amor" }
+                ]
+            },
+            observar_mundo: {
+                text: "Você caminha pela cidade vendo tudo como se fosse a primeira vez. A cor do céu no crepúsculo. O som das risadas das crianças no parque. O cheiro de pão fresco...",
+                location: "A Cidade",
+                strongMemory: 30,
+                choices: [
+                    { text: "Parar e realmente sentir cada momento", next: "sentir_momento" },
+                    { text: "Buscar algo mais intenso", next: "buscar_intenso" }
+                ]
+            },
+            buscar_amor: {
+                text: "Você corre até a casa de alguém especial. Mesmo esquecendo pedaços de quem você era, seu coração ainda lembra o caminho. Quando essa pessoa abre a porta e sorri...",
+                location: "Casa de Alguém Especial",
+                strongMemory: 40,
+                choices: [
+                    { text: "Abraçar e deixar o sentimento te preencher", next: "momento_amor" },
+                    { text: "Explicar o que está acontecendo", next: "explicar" }
+                ]
+            },
+            sentir_momento: {
+                text: "Você para no parque. Fecha os olhos. Respira. E pela primeira vez em anos, REALMENTE sente estar viva. Cada sensação é nova, intensa, pura. Você está presente de uma forma que nunca esteve antes.",
+                location: "Parque da Cidade",
+                strongMemory: 35,
+                choices: [
+                    { text: "Aceitar esse momento como suficiente", next: "ending_enlightenment" },
+                    { text: "Buscar compartilhar isso com alguém", next: "buscar_amor" }
+                ]
+            },
+            buscar_intenso: {
+                text: "Você tenta criar algo dramático, fazer algo ousado. Mas percebe que as memórias mais fortes não são as mais intensas... são as mais verdadeiras.",
+                location: "A Cidade",
+                memoryLoss: 5,
+                choices: [
+                    { text: "Voltar ao momento de presença", next: "sentir_momento" },
+                    { text: "Buscar conexão humana", next: "buscar_amor" }
+                ]
+            },
+            momento_amor: {
+                text: "O abraço é tudo. Calor, segurança, pertencimento. Vocês não precisam de palavras. Neste momento, você não é suas memórias - você é este sentimento, esta conexão, este AGORA.",
+                location: "Casa de Alguém Especial",
+                strongMemory: 50,
+                choices: [
+                    { text: "Permanecer neste momento", next: "ending_love" }
+                ]
+            },
+            explicar: {
+                text: "Você tenta explicar sobre o relógio, mas suas palavras saem confusas. A pessoa te abraça mesmo assim, mesmo não entendendo completamente. 'Não importa o que você esqueceu,' ela diz. 'Eu te ajudo a lembrar.'",
+                location: "Casa de Alguém Especial",
+                strongMemory: 45,
+                choices: [
+                    { text: "Aceitar este amor incondicional", next: "ending_love" }
+                ]
+            },
+            ending_love: {
+                text: "FINAL: O AMOR QUE PERMANECE\n\nQuando você volta para casa, o relógio parou. A areia cósmica flutua suspensa no ar, nem subindo nem descendo. Você perdeu muito, mas ganhou algo que nenhuma areia poderia medir: a certeza de que algumas conexões são mais fortes que memórias. Você esqueceu quem era, mas ao lado dessa pessoa, descobriu quem quer ser.",
+                location: "Sua Casa",
+                isEnding: true,
+                endingType: "love"
+            },
+            ending_enlightenment: {
+                text: "FINAL: O DESPERTAR\n\nO relógio para. A areia suspensa. Você perdeu tantas memórias, mas ganhou algo mais precioso: presença. Pela primeira vez, não está presa no passado nem ansiosa pelo futuro. Você simplesmente É. O relógio não mede mais você porque você não é mais mensurável - você é o momento presente, eterno e completo.",
+                location: "Parque da Cidade",
+                isEnding: true,
+                endingType: "enlightenment"
+            },
+            ending_escape: {
+                text: "FINAL: A SABEDORIA DO MEDO\n\nVocê decide não arriscar. Às vezes, a maior coragem é recusar o chamado da aventura quando o preço é alto demais. Você sai da feira com suas memórias intactas, sua vida comum, mas segura. Nunca saberá o que o relógio poderia ter ensinado, mas talvez alguns mistérios sejam melhores não resolvidos.",
+                location: "A Rua",
+                isEnding: true,
+                endingType: "escape"
+            }
+        };
+
+        function updateUI() {
+            document.getElementById('memoryCount').textContent = Math.max(0, gameState.memories);
+            document.getElementById('chapter').textContent = gameState.chapter;
+            document.getElementById('decisions').textContent = gameState.decisions;
+            document.getElementById('location').textContent = gameState.location;
+            
+            const memoryPercent = Math.max(0, (gameState.memories / 100) * 100);
+            const memoryBar = document.getElementById('memoryBar');
+            memoryBar.style.width = memoryPercent + '%';
+            memoryBar.textContent = Math.max(0, gameState.memories) + '%';
+            
+            if (gameState.memories <= 20) {
+                memoryBar.style.background = 'linear-gradient(90deg, #f5576c 0%, #f093fb 100%)';
+            } else if (gameState.memories <= 50) {
+                memoryBar.style.background = 'linear-gradient(90deg, #f093fb 0%, #764ba2 100%)';
+            }
+        }
+
+        function showStory(nodeKey) {
+            const node = story[nodeKey];
+            const storyText = document.getElementById('storyText');
+            const choices = document.getElementById('choices');
+            const memoryLost = document.getElementById('memoryLost');
+            
+            gameState.location = node.location;
+            storyText.textContent = node.text;
+            
+            memoryLost.innerHTML = '';
+            if (node.memoryLoss) {
+                gameState.memories -= node.memoryLoss;
+                memoryLost.innerHTML = `<div class="memory-lost">⚠️ Você perdeu ${node.memoryLoss} memórias...</div>`;
+            }
+            
+            if (node.strongMemory) {
+                gameState.strongMemoryPoints += node.strongMemory;
+                if (gameState.strongMemoryPoints >= 50) {
+                    gameState.memories = Math.min(100, gameState.memories + 20);
+                    memoryLost.innerHTML += `<div style="background: rgba(102, 126, 234, 0.2); padding: 10px; border-radius: 5px; margin: 10px 0; border-left: 3px solid #667eea;">✨ Uma memória forte se forma! +20 memórias</div>`;
+                }
+            }
+            
+            updateUI();
+            
+            choices.innerHTML = '';
+            
+            if (node.isEnding) {
+                showEnding(node.endingType);
+            } else {
+                node.choices.forEach(choice => {
+                    const button = document.createElement('button');
+                    button.className = 'choice-btn';
+                    button.textContent = choice.text;
+                    button.onclick = () => {
+                        gameState.decisions++;
+                        gameState.chapter++;
+                        showStory(choice.next);
+                    };
+                    choices.appendChild(button);
+                });
+            }
+            
+            if (gameState.memories <= 0 && !node.isEnding) {
+                setTimeout(() => showEnding('forgotten'), 2000);
+            }
+        }
+
+        function showEnding(type) {
+            const panel = document.getElementById('storyPanel');
+            let endingHTML = '<div class="game-over">';
+            
+            switch(type) {
+                case 'love':
+                    endingHTML += `
+                        <div class="game-over-title">💖 FINAL ALCANÇADO 💖</div>
+                        <p style="font-size: 1.3em; margin: 20px 0;">O Amor que Permanece</p>
+                        <p style="line-height: 1.8;">O relógio parou. Você perdeu memórias, mas conquistou algo eterno: uma conexão que transcende o tempo.</p>
+                        <p style="margin-top: 20px; color: #667eea;">Memórias Restantes: ${gameState.memories}%</p>
+                        <p style="color: #667eea;">Decisões Tomadas: ${gameState.decisions}</p>
+                    `;
+                    break;
+                case 'enlightenment':
+                    endingHTML += `
+                        <div class="game-over-title">✨ FINAL ALCANÇADO ✨</div>
+                        <p style="font-size: 1.3em; margin: 20px 0;">O Despertar</p>
+                        <p style="line-height: 1.8;">Você descobriu que viver não é acumular memórias, mas estar presente em cada momento.</p>
+                        <p style="margin-top: 20px; color: #667eea;">Memórias Restantes: ${gameState.memories}%</p>
+                        <p style="color: #667eea;">Decisões Tomadas: ${gameState.decisions}</p>
+                    `;
+                    break;
+                case 'escape':
+                    endingHTML += `
+                        <div class="game-over-title">🚪 FINAL ALCANÇADO 🚪</div>
+                        <p style="font-size: 1.3em; margin: 20px 0;">A Sabedoria do Medo</p>
+                        <p style="line-height: 1.8;">Você escolheu a segurança. Nem toda aventura precisa ser vivida.</p>
+                        <p style="margin-top: 20px; color: #667eea;">Memórias Restantes: ${gameState.memories}%</p>
+                        <p style="color: #667eea;">Decisões Tomadas: ${gameState.decisions}</p>
+                    `;
+                    break;
+                case 'forgotten':
+                    endingHTML += `
+                        <div class="game-over-title">🌫️ FINAL ALCANÇADO 🌫️</div>
+                        <p style="font-size: 1.3em; margin: 20px 0;">Esquecida pelo Tempo</p>
+                        <p style="line-height: 1.8;">A última memória subiu. Você agora é uma folha em branco, sem passado, sem identidade. O relógio venceu.</p>
+                        <p style="margin-top: 20px; color: #f5576c;">Memórias Restantes: 0%</p>
+                        <p style="color: #667eea;">Decisões Tomadas: ${gameState.decisions}</p>
+                    `;
+                    break;
+            }
+            
+            endingHTML += `
+                <button class="restart-btn" onclick="restartGame()">🔄 Jogar Novamente</button>
+                </div>
+            `;
+            
+            panel.innerHTML = endingHTML;
+        }
+
+        function restartGame() {
+            gameState.memories = 100;
+            gameState.chapter = 1;
+            gameState.decisions = 0;
+            gameState.strongMemoryPoints = 0;
+            gameState.location = "Feira de Antiguidades";
+            updateUI();
+            showStory('start');
+        }
+
+        // Iniciar o jogo
+        showStory('start');
+
+        // Registrar Service Worker para PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registrado!'))
+                    .catch(err => console.log('Erro ao registrar Service Worker:', err));
+            });
+        }
+
+        // PWA Install Button
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.add('show');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`User response: ${outcome}`);
+                deferredPrompt = null;
+                installBtn.classList.remove('show');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA instalado com sucesso!');
+            installBtn.classList.remove('show');
+        });
+    </script>
+</body>
+</html>
